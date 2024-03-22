@@ -1,1 +1,2 @@
 build --noexperimental_convenience_symlinks
+build --action_env=HOME

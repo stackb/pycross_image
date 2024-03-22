@@ -16,6 +16,8 @@ step1.setup_bazel_skylib()
 
 step1.setup_rules_python()
 
+step1.setup_rules_pkg()
+
 step1.setup_aspect_bazel_lib()
 
 step1.setup_rules_docker()

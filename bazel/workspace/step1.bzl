@@ -42,7 +42,14 @@ load(
     "aspect_bazel_lib_dependencies",
     "aspect_bazel_lib_register_toolchains",
 )
-load("@container_structure_test//:repositories.bzl", "container_structure_test_register_toolchain")
+load(
+    "@container_structure_test//:repositories.bzl",
+    "container_structure_test_register_toolchain",
+)
+load(
+    "@rules_pkg//:deps.bzl",
+    "rules_pkg_dependencies",
+)
 
 def _setup_zig_toolchains():
     "workspace chunk to declares and registers zig toolchains"
@@ -70,6 +77,9 @@ def _setup_rules_docker():
     container_repositories()
     container_deps()
 
+def _setup_rules_pkg():
+    rules_pkg_dependencies()
+
 def _setup_bazel_gazelle():
     gazelle_dependencies()
 
@@ -96,10 +106,11 @@ step1 = struct(
     setup_aspect_bazel_lib = _setup_aspect_bazel_lib,
     setup_bazel_gazelle = _setup_bazel_gazelle,
     setup_bazel_skylib = _setup_bazel_skylib,
+    setup_container_structure_test = _setup_container_structure_test,
     setup_rules_docker = _setup_rules_docker,
     setup_rules_go = _setup_rules_go,
     setup_rules_oci = _setup_rules_oci,
+    setup_rules_pkg = _setup_rules_pkg,
     setup_rules_python = _setup_rules_python,
     setup_zig_toolchains = _setup_zig_toolchains,
-    setup_container_structure_test = _setup_container_structure_test,
 )

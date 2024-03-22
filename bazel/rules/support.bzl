@@ -2,14 +2,82 @@
 Support functions
 """
 
-load("@aspect_bazel_lib//lib:tar.bzl", "mtree_spec", "tar")
 load("@aspect_bazel_lib//lib:transitions.bzl", "platform_transition_binary")
+load("@rules_pkg//pkg:tar.bzl", "pkg_tar")
+load("@rules_pkg//pkg:mappings.bzl", "pkg_files")
+
+# load("@aspect_bazel_lib//lib:paths.bzl", "to_rlocation_path")
 
 defaults = struct(
     python_config_setting = "@python//:x86_64-unknown-linux-gnu",
     target_platform = "@pycross_image//bazel/platforms:linux_x86_64",
     cross_name_prefix = "x",
     image_tag = "latest",
+)
+
+# def _runfile_path(ctx, file, runfiles_dir):
+#     return paths.join(runfiles_dir, to_rlocation_path(ctx, file))
+
+# def _runfiles_dir(root, default_info):
+#     manifest = default_info.files_to_run.runfiles_manifest
+
+#     nobuild_runfile_links_is_set = manifest.short_path.endswith("_manifest")
+
+#     if nobuild_runfile_links_is_set:
+#         # When `--nobuild_runfile_links` is set, runfiles_manifest points to the manifest
+#         # file sitting adjacent to the runfiles tree rather than within it.
+#         runfiles = default_info.files_to_run.runfiles_manifest.short_path.replace("_manifest", "")
+#     else:
+#         runfiles = manifest.short_path.replace(manifest.basename, "")[:-1]
+
+#     return paths.join(root, runfiles.replace(".sh", ""))
+
+def _is_external_file(file):
+    return file.short_path.startswith("../")
+
+def _is_interpreter_file(file):
+    return "x86_64-unknown-linux-gnu/" in file.short_path
+
+def _py_filegroups_impl(ctx):
+    default_info = ctx.attr.binary[DefaultInfo]
+    # runfiles_dir = _runfiles_dir(ctx.attr.root, default_info)
+
+    all_files = depset(transitive = [
+        default_info.files,
+        default_info.default_runfiles.files,
+    ])
+
+    interpreter_files = []
+    external_files = []
+    app_files = []
+
+    for file in all_files.to_list():
+        # print("file:", file.root, file.short_path)
+        if _is_interpreter_file(file):
+            interpreter_files.append(file)
+        elif _is_external_file(file):
+            external_files.append(file)
+        else:
+            # print("app_file: ", file)
+            app_files.append(file)
+
+    return [
+        DefaultInfo(files = all_files),
+        OutputGroupInfo(
+            app = depset(app_files),
+            interpreter = depset(interpreter_files),
+            external = depset(external_files),
+        ),
+    ]
+
+_py_filegroups = rule(
+    implementation = _py_filegroups_impl,
+    attrs = {
+        "binary": attr.label(
+            doc = "label to the py_binary (or any DefaultInfo provider)",
+            mandatory = True,
+        ),
+    },
 )
 
 def py_layers(name, binary):
@@ -27,53 +95,33 @@ def py_layers(name, binary):
         a list of labels for the layers, which are tar files
     """
 
-    # Produce the manifest for a tar file of our py_binary, but don't tar it up yet, so we can split
-    # into fine-grained layers for better docker performance.
-    mtree_spec(
-        name = name + ".mf",
-        srcs = [binary],
-    )
-
-    # match *only* external repositories that have the string "python"
-    # e.g. this will match
-    #   `/hello_world/hello_world_bin.runfiles/rules_python~0.21.0~python~python3_9_aarch64-unknown-linux-gnu/bin/python3`
-    # but not match
-    #   `/hello_world/hello_world_bin.runfiles/_main/python_app`
-    py_interpreter_regex = "\\.runfiles/.*python.*-.*"
-
-    # match *only* external pip like repositories that contain the string "site-packages"
-    site_packages_regex = "\\.runfiles/.*/site-packages/.*"
-
-    native.genrule(
-        name = name + ".interpreter_tar_manifest",
-        srcs = [name + ".mf"],
-        outs = [name + ".interpreter_tar_manifest.spec"],
-        cmd = "grep '{}' $< >$@".format(py_interpreter_regex),
-    )
-
-    native.genrule(
-        name = name + ".packages_tar_manifest",
-        srcs = [name + ".mf"],
-        outs = [name + ".packages_tar_manifest.spec"],
-        cmd = "grep '{}' $< >$@".format(site_packages_regex),
-    )
-
-    # Any lines that didn't match one of the two grep above
-    native.genrule(
-        name = name + ".app_tar_manifest",
-        srcs = [name + ".mf"],
-        outs = [name + ".app_tar_manifest.spec"],
-        cmd = "grep -v '{}' $< | grep -v '{}' >$@".format(site_packages_regex, py_interpreter_regex),
+    _py_filegroups(
+        name = name + "_files",
+        binary = binary,
     )
 
     result = []
-    for layer in ["interpreter", "packages", "app"]:
-        layer_target = "{}.{}_layer".format(name, layer)
-        result.append(layer_target)
-        tar(
-            name = layer_target,
-            srcs = [binary],
-            mtree = "{}.{}_tar_manifest".format(name, layer),
+    for output_group in ["interpreter", "external", "app"]:
+        filegroup_target = "{}.{}_filegroup".format(name, output_group)
+        pkg_files_target = "{}.{}_pkg_files".format(name, output_group)
+        tar_target = "{}.{}_tar".format(name, output_group)
+        result.append(tar_target)
+
+        native.filegroup(
+            name = filegroup_target,
+            srcs = [name + "_files"],
+            output_group = output_group,
+        )
+        pkg_files(
+            name = pkg_files_target,
+            srcs = [filegroup_target],
+            prefix = native.package_name() if output_group == "app" else "usr",
+            # strip_prefix = strip_prefix.from_pkg(),
+            strip_prefix = "",
+        )
+        pkg_tar(
+            name = tar_target,
+            srcs = [pkg_files_target],
         )
 
     return result
@@ -119,7 +167,7 @@ def pycross_binary(
 
     # string: the workdir.  The entrypoint will be in the directory where the
     # platform_transition_binary lives
-    workdir = "/%s/%s" % (target.package, name)
+    workdir = "/"
 
     # string: the (repo_)tag of the container.  Can be overridden by user.
     if not repo_tag:

@@ -135,3 +135,16 @@ def repositories():
         strip_prefix = "rules_python-0.29.0",
         urls = ["https://github.com/bazelbuild/rules_python/archive/0.29.0.tar.gz"],
     )
+
+    # Commit: c53ff51070c96b368188f057a6683d97c31b77f7
+    # Date: 2024-03-15 14:53:53 +0000 UTC
+    # URL: https://github.com/bazelbuild/rules_pkg/commit/c53ff51070c96b368188f057a6683d97c31b77f7
+    #
+    # fix some nits and buildifier warnings (#831)
+    # Size: 264697 (265 kB)
+    http_archive(
+        name = "rules_pkg",
+        sha256 = "94968e2772149ab176732adb5459a230c76f130e69190b25e59ecd014bb2ab0b",
+        strip_prefix = "rules_pkg-c53ff51070c96b368188f057a6683d97c31b77f7",
+        urls = ["https://github.com/bazelbuild/rules_pkg/archive/c53ff51070c96b368188f057a6683d97c31b77f7.tar.gz"],
+    )
