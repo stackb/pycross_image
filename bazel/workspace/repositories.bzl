@@ -5,17 +5,21 @@ load("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
 def repositories():
     "declares top-level external dependencies"
 
-    # Commit: aa6a58f73cfc7b6833e2d5f7a0c289f293e96637
-    # Date: 2024-02-27 18:10:08 +0000 UTC
-    # URL: https://github.com/aspect-build/bazel-lib/commit/aa6a58f73cfc7b6833e2d5f7a0c289f293e96637
+    # Commit: 249133606010fb82c4ae9511a8e9bebd9d179a9c
+    # Date: 2024-03-21 06:44:23 +0000 UTC
+    # URL: https://github.com/aspect-build/bazel-lib/commit/249133606010fb82c4ae9511a8e9bebd9d179a9c
     #
-    # chore: bump libxml2 deb to USN-6658-1 (#768)
-    # Size: 195433 (195 kB)
-    http_archive(
+    # Refactor to emit mtree.json, then format it
+    # Size: 190567 (191 kB)
+    # http_archive(
+    #     name = "aspect_bazel_lib",
+    #     sha256 = "bce01965493f3a901fbc26ae7ed072e4f12645d8acf02f1a7cf1db23e43f2f5d",
+    #     strip_prefix = "bazel-lib-249133606010fb82c4ae9511a8e9bebd9d179a9c",
+    #     urls = ["https://github.com/aspect-build/bazel-lib/archive/249133606010fb82c4ae9511a8e9bebd9d179a9c.tar.gz"],
+    # )
+    native.local_repository(
         name = "aspect_bazel_lib",
-        sha256 = "97eb5dc00b7c767544cbb5aaeb4d12ada6cef7b154dd7da6cbfe87aa823a1556",
-        strip_prefix = "bazel-lib-aa6a58f73cfc7b6833e2d5f7a0c289f293e96637",
-        urls = ["https://github.com/aspect-build/bazel-lib/archive/aa6a58f73cfc7b6833e2d5f7a0c289f293e96637.tar.gz"],
+        path = "/Users/pcj/go/src/github.com/pcj/bazel-lib",
     )
 
     # Release: v0.35.0

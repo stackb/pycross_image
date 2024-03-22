@@ -42,7 +42,14 @@ load(
     "aspect_bazel_lib_dependencies",
     "aspect_bazel_lib_register_toolchains",
 )
-load("@container_structure_test//:repositories.bzl", "container_structure_test_register_toolchain")
+load(
+    "@aspect_bazel_lib//:deps.bzl",
+    aspect_bazel_lib_go_dependencies = "go_dependencies",
+)
+load(
+    "@container_structure_test//:repositories.bzl",
+    "container_structure_test_register_toolchain",
+)
 
 def _setup_zig_toolchains():
     "workspace chunk to declares and registers zig toolchains"
@@ -79,6 +86,7 @@ def _setup_bazel_skylib():
 def _setup_aspect_bazel_lib():
     aspect_bazel_lib_dependencies()
     aspect_bazel_lib_register_toolchains()
+    aspect_bazel_lib_go_dependencies()
 
 def _setup_rules_oci():
     rules_oci_dependencies()
