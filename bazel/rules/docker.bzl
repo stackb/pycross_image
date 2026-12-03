@@ -31,16 +31,19 @@ def py_image(
 
     tars = py_layers(name, metadata.cross_binary_name)
 
+    py_layer_names = []
     for tar in tars:
+        py_layer_name = tar + "_layer"
+        py_layer_names.append(py_layer_name)
         container_layer(
-            name = tar + "_layer",
+            name = py_layer_name,
             tars = [tar],
         )
 
     container_image(
         name = name,
         base = base,
-        layers = layers + [tar + "_layer" for tar in tars],
+        layers = layers + py_layer_names,
         entrypoint = metadata.entrypoint,
         cmd = metadata.cmd,
         workdir = metadata.workdir,
